@@ -251,14 +251,37 @@ This plugin follows the DeepSeek Harness plugin standard: the npm package declar
 
 ## 🛠️ Local development (link mode)
 
-`dsh plugin add` installs local directories via `link:` (changes take effect immediately). Because ESM resolves dependencies by real path, the plugin directory needs a junction pointing at the profile's node_modules:
+`dsh plugin add` installs local directories via `link:` (changes take effect immediately). Because ESM resolves dependencies by real path, a linked plugin directory must supply its own `node_modules` — the profile's tree is **not** on its resolution chain.
+
+Two classes of bare specifier are resolved by different owners:
+
+| Specifier | Owner | Where the file comes from |
+| --- | --- | --- |
+| `@deepseek-ai/*` (peer deps: `cordis`, `dsh-tools`, `schemastery`, …) | Host resolver hijack | The DSH installation's own copies, routed by `routeLinked()` in `@deepseek-ai/dsh-app-boot/lib/worker/profile-resolution-bootstrap.js` — it only routes names listed in this package's `peerDependencies` |
+| anything in `dependencies` (e.g. `qrcode`) | Node's native resolution | `node_modules` inside this directory; must be installed here |
+
+So install **only** the runtime dependencies, here, and never the peers:
 
 ```powershell
-New-Item -ItemType Junction -Path ".\node_modules\@deepseek-ai" `
-  -Target "$env:USERPROFILE\.dsh\profiles\node_modules\@deepseek-ai"
+# run inside the plugin directory
+npm install --no-package-lock --omit=dev --omit=peer
 ```
 
-Restart the web profile after changes.
+`--omit=peer` is not optional: npm would otherwise install the public `@deepseek-ai/*` packages into `./node_modules/@deepseek-ai/`, which shadow the host's copies (the public `@deepseek-ai/dsh-tools` is an old `0.0.1-rc.x` while the host runs `0.2.2-rc.x`). After installing, assert the directory is absent:
+
+```powershell
+Test-Path .\node_modules\@deepseek-ai   # must be False
+```
+
+`npm ls --depth=0` will report `ELSPROBLEMS` / `UNMET DEPENDENCY` for those peers — expected, do not "fix" it.
+
+Deployment is `-ItemType SymbolicLink` (a junction works too, but only points at a local volume):
+
+```powershell
+New-Item -ItemType SymbolicLink -Path "<profile>\node_modules\dsh-bilibili-pull" -Target "<this directory>"
+```
+
+Restart the profile after changes. A junction/one-level `node_modules` pointing at the profile's tree is **not** a supported setup: it borrows packages the profile happens to hoist (removed by the next `pnpm` reshuffle) and adds nothing the table above doesn't already cover.
 
 ---
 
@@ -276,4 +299,3 @@ Restart the web profile after changes.
 ## 📄 License
 
 [MIT](LICENSE)
-

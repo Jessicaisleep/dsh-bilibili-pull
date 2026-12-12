@@ -259,14 +259,37 @@ dsh-bilibili-pull/
 
 ## 🛠️ 本地开发（link 模式）
 
-`dsh plugin add` 对本地目录用 `link:` 安装（改代码即生效）。由于 ESM 按真实路径解析依赖，插件目录需要一条指向 profile node_modules 的 junction：
+`dsh plugin add` 对本地目录用 `link:` 安装（改代码即生效）。由于 ESM 按真实路径解析依赖，被 link 的插件目录必须自带 `node_modules` —— profile 那棵树**不在**它的解析链上。
+
+两类裸说明符由不同的人负责解析：
+
+| 说明符 | 负责方 | 文件从哪来 |
+| --- | --- | --- |
+| `@deepseek-ai/*`（peer 依赖：`cordis`、`dsh-tools`、`schemastery` 等） | 宿主解析劫持 | DSH 安装目录自带的那份，由 `@deepseek-ai/dsh-app-boot/lib/worker/profile-resolution-bootstrap.js` 的 `routeLinked()` 路由 —— 只路由本包 `peerDependencies` 里列出的名字 |
+| `dependencies` 里的（如 `qrcode`） | Node 原生解析 | 本目录内的 `node_modules`，必须装在这里 |
+
+所以**只**装运行时依赖，装在这里，绝不装 peer：
 
 ```powershell
-New-Item -ItemType Junction -Path ".\node_modules\@deepseek-ai" `
-  -Target "$env:USERPROFILE\.dsh\profiles\node_modules\@deepseek-ai"
+# 在插件目录内执行
+npm install --no-package-lock --omit=dev --omit=peer
 ```
 
-改动后重启 web profile 即生效。
+`--omit=peer` 不是可选项：否则 npm 会把公网的 `@deepseek-ai/*` 装进 `./node_modules/@deepseek-ai/`，盖住宿主自带的那份（公网 `@deepseek-ai/dsh-tools` 还是旧的 `0.0.1-rc.x`，宿主跑的是 `0.2.2-rc.x`）。装完断言该目录不存在：
+
+```powershell
+Test-Path .\node_modules\@deepseek-ai   # 必须为 False
+```
+
+`npm ls --depth=0` 会对这些 peer 报 `ELSPROBLEMS` / `UNMET DEPENDENCY` —— 属预期，别去"修"。
+
+部署用 `-ItemType SymbolicLink`（junction 也行，但它只能指向本地卷）：
+
+```powershell
+New-Item -ItemType SymbolicLink -Path "<profile>\node_modules\dsh-bilibili-pull" -Target "<本目录>"
+```
+
+改动后重启 profile 即生效。**不要**把上级 `node_modules` 做成 junction 指过去：那是借用 profile 恰好提升上来的包（下一次 `pnpm` 重排就没了），而且上表已经覆盖了它的全部作用。
 
 ---
 
@@ -284,4 +307,3 @@ New-Item -ItemType Junction -Path ".\node_modules\@deepseek-ai" `
 ## 📄 License
 
 [MIT](LICENSE)
-
