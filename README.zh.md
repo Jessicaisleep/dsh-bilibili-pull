@@ -27,7 +27,7 @@ DeepSeek Harness 工具插件：给 Agent 添加 `bilibili_extract` 工具。发
 
 前置：Node 18+、`ffmpeg` 在 PATH 中、`pnpm`。
 
-**兼容性**：DeepSeek Harness `>=0.1.0-rc.6 <0.3.0`（以 `engines.dsh` 声明）。DSH 在安装和 profile 启动时都会检查这个范围，不覆盖当前 DSH 版本的插件会被拒绝安装或被静默跳过——v0.7.x 及更早版本在 DSH 0.2.x 上已无法加载，请升级到 v0.8.0+。
+**兼容性**：DeepSeek Harness `>=0.1.0-rc.6`（以 `engines.dsh` 声明，不设版本上限），已在 `0.4.0-rc.1` 上验证。DSH 在安装和 profile 启动时都会检查这个范围。
 
 ```sh
 # 方式一：从 GitHub 安装（推荐）

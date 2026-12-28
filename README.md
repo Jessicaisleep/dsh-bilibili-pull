@@ -27,7 +27,7 @@ A DeepSeek Harness tool plugin that gives agents a `bilibili_extract` tool. Send
 
 Prerequisites: Node 18+, `ffmpeg` on PATH, `pnpm`.
 
-**Compatibility**: DeepSeek Harness `>=0.1.0-rc.6 <0.3.0` (declared as `engines.dsh`). DSH checks this range at install time and at profile startup; a plugin whose range does not cover the running DSH is refused or silently skipped, so v0.7.x and earlier no longer load on DSH 0.2.x — upgrade to v0.8.0+.
+**Compatibility**: DeepSeek Harness `>=0.1.0-rc.6` (declared as `engines.dsh`, without an upper version limit); tested on `0.4.0-rc.1`. DSH checks this range at install time and at profile startup.
 
 ```sh
 # Option 1: install from GitHub (recommended)
